@@ -224,7 +224,7 @@ const statusWithUnit = {
   },
 }
 
-test("usage：站点按钱显示时，原始额度后面跟美元（和站点网页一致）", async () => {
+test("usage：站点按钱显示时，原始额度后面跟美元和人民币", async () => {
   const f = fakeFetch([
     statusWithUnit,
     checkinStatus(),
@@ -235,37 +235,22 @@ test("usage：站点按钱显示时，原始额度后面跟美元（和站点网
     accountId: "auto-checkin",
     fetchImpl: f,
   })
-  // 站点原始数据永远在：7470919 / 500000 = 14.941…，站点网页同样显示 $14.94
-  assert.equal(card.balance, "7470919 额度（$14.94）")
+  // 站点原始数据永远在：7470919 / 500000 = 14.941…，乘站点汇率 7.3 得 109.07…
+  assert.equal(card.balance, "7470919 额度（$14.94≈¥109.08）")
 })
 
-test("usage：打开「余额显示成人民币」后，原始额度后面跟人民币", async () => {
-  const f = fakeFetch([
-    statusWithUnit,
-    checkinStatus(),
-    selfInfo({ username: "yehuoshun", quota: 7470919 }),
-  ])
-  const card = await usageFor(async () => ({ site: SITE, key: "nap_x" }), {
-    directory: DIR,
-    accountId: "auto-checkin",
-    fetchImpl: f,
-    cny: true,
-  })
-  // 14.941… × 7.3 = 109.07…，按站点汇率给两位小数，额度原样保留
-  assert.equal(card.balance, "7470919 额度（¥109.08）")
-})
-
-test("usage：站点没公布汇率时，人民币开关不硬换算（仍然美元）", async () => {
+test("usage：站点没公布汇率时，括号里只给美元", async () => {
   const noRate = { ...statusWithUnit, body: { success: true, data: { checkin_enabled: true, quota_per_unit: 500000, display_in_currency: true } } }
   const f = fakeFetch([noRate, checkinStatus(), selfInfo({ username: "u", quota: 250000 })])
   const card = await usageFor(async () => ({ site: SITE, key: "nap_x" }), {
     directory: DIR,
     accountId: "auto-checkin",
     fetchImpl: f,
-    cny: true,
   })
   assert.equal(card.balance, "250000 额度（$0.50）")
 })
+
+
 
 test("usage：站点只给额度数字时不硬算，保持额度原样", async () => {
   const f = fakeFetch([statusOn, checkinStatus(), selfInfo({ username: "u", quota: 7470919 })])
@@ -273,12 +258,11 @@ test("usage：站点只给额度数字时不硬算，保持额度原样", async 
     directory: DIR,
     accountId: "auto-checkin",
     fetchImpl: f,
-    cny: true,
   })
   assert.equal(card.balance, "7470919 额度")
 })
 
-test("usage：货币开关不影响 sub2api 自带的货币余额", async () => {
+test("usage：sub2api 自带的货币余额照旧", async () => {
   const f = fakeFetch([
     {
       match: (url) => url.includes("/api/v1/settings/public"),
@@ -293,7 +277,6 @@ test("usage：货币开关不影响 sub2api 自带的货币余额", async () => 
     directory: DIR,
     accountId: "auto-checkin#s1",
     fetchImpl: f,
-    cny: true,
   })
   assert.equal(card.balance, "5.2 USD")
 })

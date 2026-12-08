@@ -22,9 +22,6 @@ const PROVIDER_NAME = "签到管家"
 // 声明过的开关（auth.options）；用户的值在 settings.json 的 pluginOptions 里
 const OPTION_KEYS = {
   showProviderScan: "show_provider_scan",
-  // 余额显示成人民币：关着跟站点一致（站点按美元显示就是 $14.94，站点只给
-  // 额度就保持额度数字），打开按站点自己的汇率换算成 ¥。
-  balanceCny: "balance_cny",
 }
 
 export default {
@@ -448,7 +445,6 @@ export default {
         accountId: key,
         auth,
         save: (c) => saveAuthUpdate(fileKey, c),
-        cny: magpieOption(OPTION_KEYS.balanceCny),
       })
     }
 
@@ -570,13 +566,6 @@ export default {
             label: "启动时检查其它 Provider",
             description:
               "启动时看一眼 providers.json 里还有哪些站点没加进来，在日志里提一句。只读地址，不碰凭据；这个开关本身不会导入任何东西。",
-            default: false,
-          },
-          {
-            key: OPTION_KEYS.balanceCny,
-            label: "余额显示成人民币",
-            description:
-              "原始额度始终显示（如 7470919 额度）。关着：站点网页按美元显示时括号里给美元，如 7470919 额度（$14.94）；打开：按站点自己的汇率（usd_exchange_rate）换算成人民币，如 7470919 额度（¥109.08），站点没公布汇率时括号里仍是美元。",
             default: false,
           },
         ],
