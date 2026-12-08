@@ -224,7 +224,7 @@ const statusWithUnit = {
   },
 }
 
-test("usage：站点按钱显示时，卡片跟着显示美元（和站点网页一致）", async () => {
+test("usage：站点按钱显示时，原始额度后面跟美元（和站点网页一致）", async () => {
   const f = fakeFetch([
     statusWithUnit,
     checkinStatus(),
@@ -235,11 +235,11 @@ test("usage：站点按钱显示时，卡片跟着显示美元（和站点网页
     accountId: "auto-checkin",
     fetchImpl: f,
   })
-  // 7470919 / 500000 = 14.941…，站点网页同样显示 $14.94
-  assert.equal(card.balance, "$14.94")
+  // 站点原始数据永远在：7470919 / 500000 = 14.941…，站点网页同样显示 $14.94
+  assert.equal(card.balance, "7470919 额度（$14.94）")
 })
 
-test("usage：打开「余额显示成人民币」后按站点汇率换算", async () => {
+test("usage：打开「余额显示成人民币」后，原始额度后面跟人民币", async () => {
   const f = fakeFetch([
     statusWithUnit,
     checkinStatus(),
@@ -251,8 +251,8 @@ test("usage：打开「余额显示成人民币」后按站点汇率换算", asy
     fetchImpl: f,
     cny: true,
   })
-  // 14.941… × 7.3 = 109.07…，按站点汇率给两位小数
-  assert.equal(card.balance, "¥109.08")
+  // 14.941… × 7.3 = 109.07…，按站点汇率给两位小数，额度原样保留
+  assert.equal(card.balance, "7470919 额度（¥109.08）")
 })
 
 test("usage：站点没公布汇率时，人民币开关不硬换算（仍然美元）", async () => {
@@ -264,7 +264,7 @@ test("usage：站点没公布汇率时，人民币开关不硬换算（仍然美
     fetchImpl: f,
     cny: true,
   })
-  assert.equal(card.balance, "$0.50")
+  assert.equal(card.balance, "250000 额度（$0.50）")
 })
 
 test("usage：站点只给额度数字时不硬算，保持额度原样", async () => {
