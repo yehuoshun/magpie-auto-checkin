@@ -22,9 +22,9 @@ const PROVIDER_NAME = "签到管家"
 // 声明过的开关（auth.options）；用户的值在 settings.json 的 pluginOptions 里
 const OPTION_KEYS = {
   showProviderScan: "show_provider_scan",
-  // 余额按站点的额度单价换算成美元显示（new-api 默认 1 美元 = 500000 额度）。
-  // 关着的时候是原样的额度数字，和站点管理页一致。
-  balanceInCurrency: "balance_in_currency",
+  // 余额显示成人民币：关着跟站点一致（站点按美元显示就是 $14.94，站点只给
+  // 额度就保持额度数字），打开按站点自己的汇率换算成 ¥。
+  balanceCny: "balance_cny",
 }
 
 export default {
@@ -448,7 +448,7 @@ export default {
         accountId: key,
         auth,
         save: (c) => saveAuthUpdate(fileKey, c),
-        currency: magpieOption(OPTION_KEYS.balanceInCurrency),
+        cny: magpieOption(OPTION_KEYS.balanceCny),
       })
     }
 
@@ -573,10 +573,10 @@ export default {
             default: false,
           },
           {
-            key: OPTION_KEYS.balanceInCurrency,
-            label: "余额换算成美元",
+            key: OPTION_KEYS.balanceCny,
+            label: "余额显示成人民币",
             description:
-              "new-api 的余额原本是额度数字（如 7470919），开启后按站点的额度单价（quota_per_unit，默认 500000）换算成美元显示（如 $14.94），和站点自己显示的金额对齐。",
+              "关着跟站点一致：站点网页按美元显示就是 $14.94，站点只给额度数字就保持原样。打开后按站点自己的汇率（usd_exchange_rate）换算成人民币，比如 ¥109.05；站点没公布汇率时仍显示美元。",
             default: false,
           },
         ],

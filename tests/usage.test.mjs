@@ -209,16 +209,22 @@ test("usage：只读用量，不误发签到请求", async () => {
   assert.equal(countCalls(f, "/api/user/checkin"), 1, "只读当月状态，不 POST 签到")
 })
 
-/** /api/status 里带额度单价：站点自己按这个比例把额度换算成美元。 */
+/** /api/status 里带额度单价和汇率：站点自己按钱显示。 */
 const statusWithUnit = {
   match: (url) => url.endsWith("/api/status"),
   body: {
     success: true,
-    data: { version: "0.9.7", checkin_enabled: true, quota_per_unit: 500000, display_in_currency: true },
+    data: {
+      version: "0.9.7",
+      checkin_enabled: true,
+      quota_per_unit: 500000,
+      display_in_currency: true,
+      usd_exchange_rate: 7.3,
+    },
   },
 }
 
-test("usage：默认显示额度数字，和站点管理页一致", async () => {
+test("usage：站点按钱显示时，卡片跟着显示美元（和站点网页一致）", async () => {
   const f = fakeFetch([
     statusWithUnit,
     checkinStatus(),
@@ -228,42 +234,51 @@ test("usage：默认显示额度数字，和站点管理页一致", async () => 
     directory: DIR,
     accountId: "auto-checkin",
     fetchImpl: f,
-  })
-  assert.equal(card.balance, "7470919 额度")
-})
-
-test("usage：开关打开后按站点 quota_per_unit 换算成美元", async () => {
-  const f = fakeFetch([
-    statusWithUnit,
-    checkinStatus(),
-    selfInfo({ username: "yehuoshun", quota: 7470919 }),
-  ])
-  const card = await usageFor(async () => ({ site: SITE, key: "nap_x" }), {
-    directory: DIR,
-    accountId: "auto-checkin",
-    fetchImpl: f,
-    currency: true,
   })
   // 7470919 / 500000 = 14.941…，站点网页同样显示 $14.94
   assert.equal(card.balance, "$14.94")
 })
 
-test("usage：站点没公布单价时按 new-api 默认的 500000 换算", async () => {
+test("usage：打开「余额显示成人民币」后按站点汇率换算", async () => {
   const f = fakeFetch([
-    statusOn,
+    statusWithUnit,
     checkinStatus(),
-    selfInfo({ username: "u", quota: 250000 }),
+    selfInfo({ username: "yehuoshun", quota: 7470919 }),
   ])
   const card = await usageFor(async () => ({ site: SITE, key: "nap_x" }), {
     directory: DIR,
     accountId: "auto-checkin",
     fetchImpl: f,
-    currency: true,
+    cny: true,
+  })
+  // 14.941… × 7.3 = 109.07…，按站点汇率给两位小数
+  assert.equal(card.balance, "¥109.08")
+})
+
+test("usage：站点没公布汇率时，人民币开关不硬换算（仍然美元）", async () => {
+  const noRate = { ...statusWithUnit, body: { success: true, data: { checkin_enabled: true, quota_per_unit: 500000, display_in_currency: true } } }
+  const f = fakeFetch([noRate, checkinStatus(), selfInfo({ username: "u", quota: 250000 })])
+  const card = await usageFor(async () => ({ site: SITE, key: "nap_x" }), {
+    directory: DIR,
+    accountId: "auto-checkin",
+    fetchImpl: f,
+    cny: true,
   })
   assert.equal(card.balance, "$0.50")
 })
 
-test("usage：换算开关不影响 sub2api 自带的货币余额", async () => {
+test("usage：站点只给额度数字时不硬算，保持额度原样", async () => {
+  const f = fakeFetch([statusOn, checkinStatus(), selfInfo({ username: "u", quota: 7470919 })])
+  const card = await usageFor(async () => ({ site: SITE, key: "nap_x" }), {
+    directory: DIR,
+    accountId: "auto-checkin",
+    fetchImpl: f,
+    cny: true,
+  })
+  assert.equal(card.balance, "7470919 额度")
+})
+
+test("usage：货币开关不影响 sub2api 自带的货币余额", async () => {
   const f = fakeFetch([
     {
       match: (url) => url.includes("/api/v1/settings/public"),
@@ -278,7 +293,7 @@ test("usage：换算开关不影响 sub2api 自带的货币余额", async () => 
     directory: DIR,
     accountId: "auto-checkin#s1",
     fetchImpl: f,
-    currency: true,
+    cny: true,
   })
   assert.equal(card.balance, "5.2 USD")
 })
