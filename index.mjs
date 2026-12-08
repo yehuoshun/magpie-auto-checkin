@@ -20,7 +20,12 @@ const PROVIDER_ID = PLUGIN_ID
 const PROVIDER_NAME = "签到管家"
 
 // 声明过的开关（auth.options）；用户的值在 settings.json 的 pluginOptions 里
-const OPTION_KEYS = { showProviderScan: "show_provider_scan" }
+const OPTION_KEYS = {
+  showProviderScan: "show_provider_scan",
+  // 余额按站点的额度单价换算成美元显示（new-api 默认 1 美元 = 500000 额度）。
+  // 关着的时候是原样的额度数字，和站点管理页一致。
+  balanceInCurrency: "balance_in_currency",
+}
 
 export default {
   id: PLUGIN_ID,
@@ -438,7 +443,13 @@ export default {
       }
       const fileKey = accountKeyOf(auth)
       const key = fileKey || String(auth.accountId ?? auth.metadata?.name ?? "").trim()
-      return usageFor(getAuth, { directory, accountId: key, auth, save: (c) => saveAuthUpdate(fileKey, c) })
+      return usageFor(getAuth, {
+        directory,
+        accountId: key,
+        auth,
+        save: (c) => saveAuthUpdate(fileKey, c),
+        currency: magpieOption(OPTION_KEYS.balanceInCurrency),
+      })
     }
 
     // ---- 给 agent 用的动作 --------------------------------------------------
@@ -559,6 +570,13 @@ export default {
             label: "启动时检查其它 Provider",
             description:
               "启动时看一眼 providers.json 里还有哪些站点没加进来，在日志里提一句。只读地址，不碰凭据；这个开关本身不会导入任何东西。",
+            default: false,
+          },
+          {
+            key: OPTION_KEYS.balanceInCurrency,
+            label: "余额换算成美元",
+            description:
+              "new-api 的余额原本是额度数字（如 7470919），开启后按站点的额度单价（quota_per_unit，默认 500000）换算成美元显示（如 $14.94），和站点自己显示的金额对齐。",
             default: false,
           },
         ],
