@@ -224,20 +224,26 @@ const statusWithUnit = {
   },
 }
 
-test("usage：站点按钱显示时，原始额度后面跟美元和人民币", async () => {
-  const f = fakeFetch([
-    statusWithUnit,
-    checkinStatus(),
-    selfInfo({ username: "yehuoshun", quota: 7470919 }),
-  ])
-  const card = await usageFor(async () => ({ site: SITE, key: "nap_x" }), {
-    directory: DIR,
-    accountId: "auto-checkin",
-    fetchImpl: f,
+for (const [mode, rate, expected] of [
+  ["USD", 1, "1055000 额度（$2.11）"],
+  ["CNY", 1, "1055000 额度（¥2.11）"],
+  ["CNY", 7, "1055000 额度（¥14.77）"],
+  ["CNY", undefined, "1055000 额度"],
+  ["TOKENS", 7, "1055000 额度"],
+  [undefined, 7, "1055000 额度（$2.11）"],
+]) {
+  test(`usage：显示模式 ${mode}、汇率 ${rate} 时只用源站单位`, async () => {
+    const status = { ...statusWithUnit, body: { success: true, data: {
+      ...statusWithUnit.body.data, quota_display_type: mode, usd_exchange_rate: rate,
+    } } }
+    const card = await usageFor(async () => ({ site: SITE, key: "mock-key" }), {
+      directory: DIR, accountId: "auto-checkin", fetchImpl: fakeFetch([
+        status, checkinStatus(), selfInfo({ username: "demo", quota: 1055000 }),
+      ]),
+    })
+    assert.equal(card.balance, expected)
   })
-  // 站点原始数据永远在：7470919 / 500000 = 14.941…，乘站点汇率 7.3 得 109.07…
-  assert.equal(card.balance, "7470919 额度（$14.94≈¥109.08）")
-})
+}
 
 test("usage：站点没公布汇率时，括号里只给美元", async () => {
   const noRate = { ...statusWithUnit, body: { success: true, data: { checkin_enabled: true, quota_per_unit: 500000, display_in_currency: true } } }
