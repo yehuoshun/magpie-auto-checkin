@@ -285,6 +285,60 @@ test("usage：站点只给额度数字时不硬算，保持额度原样", async 
   assert.equal(card.balance, "7470919 额度")
 })
 
+/** new-api 的订阅额度：套餐给的「临时额度」，和钱包余额分开记。 */
+const subscriptionInfo = (data) => ({
+  match: (url) => url.endsWith("/api/subscription/self"),
+  body: { success: true, data },
+})
+
+test("usage：订阅额度单独一行，不混进钱包余额", async () => {
+  const f = fakeFetch([
+    statusWithUnit,
+    checkinStatus(),
+    selfInfo({ username: "demo", quota: 1055000 }),
+    subscriptionInfo({
+      billing_preference: "subscription_first",
+      subscriptions: [
+        { subscription: { status: "active", amount_total: 1000000, amount_used: 200000 } },
+      ],
+    }),
+  ])
+  const card = await usageFor(async () => ({ site: SITE, key: "mock-key" }), {
+    directory: DIR, accountId: "auto-checkin", fetchImpl: f,
+  })
+  // 钱包余额照旧，订阅剩余额度是另一行（800000 额度 = $1.60）
+  assert.equal(card.balance, "1055000 额度（$2.11）")
+  assert.equal(card.subscription, "订阅额度 800000 额度（$1.60）")
+})
+
+test("usage：不限量订阅显示“不限”", async () => {
+  const f = fakeFetch([
+    statusOn,
+    checkinStatus(),
+    selfInfo({ username: "u", quota: 1 }),
+    subscriptionInfo({ subscriptions: [{ subscription: { status: "active", amount_total: 0, amount_used: 500 } }] }),
+  ])
+  const card = await usageFor(async () => ({ site: SITE, key: "nap_x" }), {
+    directory: DIR, accountId: "auto-checkin", fetchImpl: f,
+  })
+  assert.equal(card.subscription, "订阅额度 不限")
+})
+
+test("usage：站点没有订阅接口（404）时卡片照常，只显示余额", async () => {
+  const f = fakeFetch([
+    statusOn,
+    checkinStatus(),
+    { match: (url) => url.endsWith("/api/subscription/self"), status: 404, body: { success: false, message: "not found" } },
+    selfInfo({ username: "u", quota: 500000 }),
+  ])
+  const card = await usageFor(async () => ({ site: SITE, key: "nap_x" }), {
+    directory: DIR, accountId: "auto-checkin", fetchImpl: f,
+  })
+  assert.equal(card.balance, "500000 额度")
+  assert.equal(card.subscription, undefined)
+  assert.equal(card.error, undefined)
+})
+
 test("usage：sub2api 自带的货币余额照旧", async () => {
   const f = fakeFetch([
     {
