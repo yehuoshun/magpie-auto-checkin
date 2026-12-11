@@ -88,9 +88,10 @@ magpie accounts checkin
 ### 余额显示的是钱还是额度
 
 站点原始数据永远显示，不会被换算结果顶替：new-api 的余额就是额度数字（如 `7470919 额度`）。
-站点公布额度单价时，括号里只显示源站选择的币种（`quota_display_type`）：美元站显示
-`1055000 额度（$2.11）`，人民币站按自己的 `usd_exchange_rate` 显示 `¥` 金额。
-人民币站缺少有效汇率时只保留额度。旧版站点只有 `display_in_currency` 开关，打开时按美元显示。
+站点公布额度单价时，括号里只显示源站选择的那一种币种（`quota_display_type`），不并列两种：
+美元站 `1055000 额度（$2.11）`；人民币站按自己的 `usd_exchange_rate` 显示 `¥` 金额，
+缺汇率时退回美元；自定义币种按 `custom_currency_symbol` + `custom_currency_exchange_rate`
+显示。旧版站点只有 `display_in_currency` 开关，打开时按美元显示。
 只给额度数字、不按钱显示的分支站就只显示 `7470919 额度`，不拿默认单价硬算出一个站点自己
 都不认的数。sub2api 这类余额本来就带货币单位的站点不受影响。
 

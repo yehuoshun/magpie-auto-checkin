@@ -226,13 +226,15 @@ const statusWithUnit = {
 
 for (const [mode, rate, expected] of [
   ["USD", 1, "1055000 额度（$2.11）"],
+  ["USD", 7, "1055000 额度（$2.11）"],
   ["CNY", 1, "1055000 额度（¥2.11）"],
   ["CNY", 7, "1055000 额度（¥14.77）"],
-  ["CNY", undefined, "1055000 额度"],
+  ["CNY", undefined, "1055000 额度（$2.11）"],
   ["TOKENS", 7, "1055000 额度"],
+  ["CUSTOM", 7, "1055000 额度（$2.11）"],
   [undefined, 7, "1055000 额度（$2.11）"],
 ]) {
-  test(`usage：显示模式 ${mode}、汇率 ${rate} 时只用源站单位`, async () => {
+  test(`usage：显示模式 ${mode}、汇率 ${rate} 时只给一种币种`, async () => {
     const status = { ...statusWithUnit, body: { success: true, data: {
       ...statusWithUnit.body.data, quota_display_type: mode, usd_exchange_rate: rate,
     } } }
@@ -244,6 +246,21 @@ for (const [mode, rate, expected] of [
     assert.equal(card.balance, expected)
   })
 }
+
+test("usage：自定义币种按源站符号和汇率显示", async () => {
+  const status = { ...statusWithUnit, body: { success: true, data: {
+    ...statusWithUnit.body.data,
+    quota_display_type: "CUSTOM",
+    custom_currency_symbol: "¥",
+    custom_currency_exchange_rate: 7,
+  } } }
+  const card = await usageFor(async () => ({ site: SITE, key: "mock-key" }), {
+    directory: DIR, accountId: "auto-checkin", fetchImpl: fakeFetch([
+      status, checkinStatus(), selfInfo({ username: "demo", quota: 1055000 }),
+    ]),
+  })
+  assert.equal(card.balance, "1055000 额度（¥14.77）")
+})
 
 test("usage：站点没公布汇率时，括号里只给美元", async () => {
   const noRate = { ...statusWithUnit, body: { success: true, data: { checkin_enabled: true, quota_per_unit: 500000, display_in_currency: true } } }
